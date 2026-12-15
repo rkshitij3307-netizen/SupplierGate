@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "macros.html" import risk_badge, status_chip %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Dashboard</h1><p class="muted">Where every supplier stands in the approval process.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('supplier_new') }}">Register supplier</a>
+</header>
+
+<section class="kpis" aria-label="Summary">
+  <a class="kpi" href="{{ url_for('suppliers') }}"><span class="kpi-n">{{ stats.total }}</span><span class="kpi-l">Total suppliers</span></a>
+  <a class="kpi" href="{{ url_for('suppliers', status='Approved') }}"><span class="kpi-n ok">{{ stats.approved }}</span><span class="kpi-l">Approved</span></a>
+  <a class="kpi" href="{{ url_for('suppliers', status='Pending') }}"><span class="kpi-n warn">{{ stats.pending }}</span><span class="kpi-l">Pending decision</span><span class="kpi-s">+ {{ stats.docs }} waiting for documents</span></a>
+  <a class="kpi" href="{{ url_for('suppliers', risk='High') }}"><span class="kpi-n bad">{{ stats.high }}</span><span class="kpi-l">High-risk suppliers</span></a>
+</section>
+
+<section class="panel">
+  <h2>Needs a decision: high risk</h2>
+  {% if queue %}
+  <div class="tablewrap"><table>
+    <thead><tr><th>Supplier</th><th>Category</th><th>Risk</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for r in queue %}
+      <tr><td><a href="{{ url_for('supplier_detail', sid=r.id) }}"><b>{{ r.name }}</b></a><div class="muted sm">{{ r.location }}</div></td>
+      <td>{{ r.category }}</td><td>{{ risk_badge(r.risk_level, r.risk_score) }}</td><td>{{ status_chip(r.status) }}</td>
+      <td class="r"><a href="{{ url_for('supplier_detail', sid=r.id) }}">Review</a></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="empty">No high-risk suppliers are waiting for a decision.</p>{% endif %}
+</section>
+
+{% if awaiting %}
+<section class="panel">
+  <h2>Registered but not yet assessed</h2>
+  <ul class="plain">{% for r in awaiting %}
+    <li><a href="{{ url_for('supplier_detail', sid=r.id) }}">{{ r.name }}</a> <span class="muted">· {{ r.category }}</span>
+      <a class="btn btn-sm" href="{{ url_for('assess', sid=r.id) }}">Assess now</a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<div class="cols">
+  <section class="panel">
+    <h2>Risk mix</h2>
+    {% set total = stats.total or 1 %}
+    <div class="stack" role="img" aria-label="Risk distribution">
+      {% for k, cls in [('Low','risk-low'),('Medium','risk-medium'),('High','risk-high'),('Not assessed','risk-none')] %}
+        {% if risk_dist[k] %}<span class="seg {{ cls }}" style="flex:{{ risk_dist[k] }}" title="{{ k }}: {{ risk_dist[k] }}">{{ risk_dist[k] }}</span>{% endif %}
+      {% endfor %}
+    </div>
+    <ul class="legend">
+      {% for k, cls in [('Low','risk-low'),('Medium','risk-medium'),('High','risk-high'),('Not assessed','risk-none')] %}
+      <li><span class="dot {{ cls }}"></span>{{ k }} <b>{{ risk_dist[k] }}</b></li>{% endfor %}
+    </ul>
+    <h2 class="mt">By status</h2>
+    <ul class="bars">
+      {% for label, n in [('Approved', stats.approved), ('Pending', stats.pending), ('Documents Requested', stats.docs), ('Rejected', stats.rejected)] %}
+      <li><span class="bar-l">{{ label }}</span><span class="bar"><i style="width: {{ (n / total * 100)|round }}%"></i></span><b>{{ n }}</b></li>{% endfor %}
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>By category</h2>
+    <ul class="bars">
+      {% for c, n in cat_dist %}
+      <li><a class="bar-l" href="{{ url_for('suppliers', category=c) }}">{{ c }}</a><span class="bar"><i style="width: {{ (n / total * 100)|round }}%"></i></span><b>{{ n }}</b></li>{% endfor %}
+    </ul>
+    <h2 class="mt">Recently registered</h2>
+    <ul class="plain">{% for r in recent %}
+      <li><a href="{{ url_for('supplier_detail', sid=r.id) }}">{{ r.name }}</a> {{ risk_badge(r.risk_level) }}</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}

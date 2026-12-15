@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "macros.html" import risk_badge, status_chip, check %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ s.name }}</h1>
+    <p class="muted">{{ s.category }} · {{ s.location }} · <span class="mono">{{ s.registration_number }}</span></p>
+    <p class="head-chips">{{ status_chip(s.status) }} {{ risk_badge(s.risk_level, s.risk_score) }}</p>
+  </div>
+  <div class="actions">
+    {% if user.role in ('admin','manager') %}
+      <a class="btn" href="{{ url_for('supplier_edit', sid=s.id) }}">Edit details and documents</a>
+      <a class="btn {{ '' if s.risk_level else 'btn-primary' }}" href="{{ url_for('assess', sid=s.id) }}">{{ 'Re-assess' if s.risk_level else 'Assess supplier' }}</a>
+    {% endif %}
+  </div>
+</header>
+
+{% if result %}
+<section class="panel risk-panel">
+  <h2>Risk classification</h2>
+  <div class="meter-wrap"><div class="meter"><i style="left: {{ result.score }}%"></i></div>
+    <div class="meter-scale"><span>0 Low</span><span class="at30">30 Medium</span><span class="at60">60 High</span><span>100</span></div></div>
+  <p class="summary">{{ result.summary }}</p>
+  {% if result.flags %}<ul class="flags">{% for f in result.flags %}<li><b>Critical flag</b> {{ f }}</li>{% endfor %}</ul>{% endif %}
+  <p class="rec"><b>Recommendation.</b> {{ result.recommendation }}</p>
+  <h3>Why this score</h3>
+  <p class="muted sm">Starts at {{ 25 }}. Points add to the risk (red) or reduce it (green).</p>
+  {% for g, items in groups.items() %}
+  <div class="fgroup"><h4>{{ g }}</h4>
+    <ul class="factors">{% for f in items %}
+      <li class="{{ 'up' if f.points > 0 else 'down' if f.points < 0 else 'zero' }}">
+        <span class="pts">{{ '+' ~ f.points if f.points > 0 else f.points }}</span>
+        <span><b>{{ f.label }}</b><br><span class="muted sm">{{ f.detail }}</span></span></li>{% endfor %}
+    </ul></div>
+  {% endfor %}
+  <p class="muted sm">Assessed {{ s.assessed_at }}.</p>
+</section>
+{% else %}
+<section class="panel"><h2>Risk classification</h2>
+  <p class="empty">This supplier has not been assessed. {% if user.role in ('admin','manager') %}<a href="{{ url_for('assess', sid=s.id) }}">Assess now</a> to get a risk classification.{% endif %}</p></section>
+{% endif %}
+
+<div class="cols">
+  <section class="panel">
+    <h2>Documents</h2>
+    <ul class="docs">
+      {{ check('Business registration verified', s.reg_verified) }}
+      {{ check('GST registration', s.gst_submitted) }}
+      {{ check('Business licence', s.license_submitted) }}
+      {% for key, label in req_certs.items() %}{{ check(label ~ ' (mandatory)', s[key]) }}{% endfor %}
+      {{ check('ISO 14001 (optional)', s.iso14001) }}
+    </ul>
+    <h2 class="mt">Contact</h2>
+    <p>{{ s.contact_person }}<br><a href="mailto:{{ s.email }}">{{ s.email }}</a><br>{{ s.phone }}</p>
+  </section>
+
+  <section class="panel">
+    <h2>Approval decision</h2>
+    {% if user.role == 'manager' %}
+      {% if s.risk_level %}
+      <form method="post" action="{{ url_for('decision', sid=s.id) }}" id="decision-form" data-missing="{{ missing|join('; ') }}" data-level="{{ s.risk_level }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Comment <span class="muted sm" id="comment-hint">Required for reject, request documents, and approving High Risk.</span>
+          <textarea name="comment" rows="3" maxlength="1000"></textarea></label>
+        <div class="decision-actions">
+          <button class="btn btn-ok" name="action" value="approve" type="submit">Approve</button>
+          <button class="btn" name="action" value="request_docs" type="submit" id="btn-docs">Request documents</button>
+          <button class="btn btn-bad" name="action" value="reject" type="submit">Reject</button>
+        </div>
+      </form>
+      {% else %}<p class="empty">Assess the supplier first. A decision needs a risk classification.</p>{% endif %}
+    {% else %}
+      <p class="muted">Only procurement managers can approve, reject or request documents. Administrators can view, edit and delete records.</p>
+    {% endif %}
+    <h3>Decision history</h3>
+    {% if decisions %}<ul class="timeline">{% for d in decisions %}
+      <li><b>{{ d.decision }}</b> <span class="muted sm">{{ d.created_at }} · {{ d.full_name }}</span>{% if d.comment %}<br>{{ d.comment }}{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="muted">No decisions yet.</p>{% endif %}
+  </section>
+</div>
+
+{% if history|length > 0 %}
+<section class="panel">
+  <h2>Assessment history</h2>
+  <div class="tablewrap"><table class="sm-table">
+    <thead><tr><th>Date</th><th>By</th><th>On-time</th><th>Schedule</th><th>Quality</th><th>Complaints</th><th>Finance</th><th>Compliance</th><th>Result</th></tr></thead>
+    <tbody>{% for h in history %}<tr><td>{{ h.created_at }}</td><td>{{ h.full_name }}</td><td>{{ '%g'|format(h.on_time_pct) }}%</td><td>{{ h.can_meet_schedule }}</td><td>{{ h.quality_rating }}/5</td><td>{{ h.complaints }}</td><td>{{ h.financial }}</td><td>{{ h.compliance }}</td><td>{{ risk_badge(h.risk_level, h.risk_score) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
+{% if user.role == 'admin' %}
+<section class="panel danger">
+  <h2>Delete supplier</h2>
+  <p class="muted">Removes the supplier with its assessments and decisions. This cannot be undone.</p>
+  <form method="post" action="{{ url_for('supplier_delete', sid=s.id) }}" data-confirm="Delete {{ s.name }} and all its records?">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-bad" type="submit">Delete supplier</button></form>
+</section>
+{% endif %}
+{% endblock %}

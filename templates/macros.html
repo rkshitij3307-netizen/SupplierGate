@@ -1,0 +1,12 @@
+{% macro risk_badge(level, score=None) -%}
+{% if level %}<span class="badge risk-{{ level|lower }}">{{ level }} risk{% if score is not none %} <b>{{ score }}</b>{% endif %}</span>
+{%- else %}<span class="badge risk-none">Not assessed</span>{% endif %}
+{%- endmacro %}
+
+{% macro status_chip(status) -%}
+<span class="chip st-{{ status|lower|replace(' ', '-') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro check(label, ok) -%}
+<li class="doc {{ 'doc-ok' if ok else 'doc-missing' }}"><span class="doc-mark" aria-hidden="true">{{ '✓' if ok else '✕' }}</span>{{ label }}<span class="sr">{{ ' submitted' if ok else ' missing' }}</span></li>
+{%- endmacro %}

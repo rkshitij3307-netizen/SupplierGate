@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block content %}<div class="panel"><h1>{{ code }}</h1><p>{{ msg }}</p><a class="btn" href="{{ url_for('dashboard') }}">Back to dashboard</a></div>{% endblock %}
+{% block bare %}<div class="login-card" style="margin:10vh auto"><h1>{{ code }}</h1><p>{{ msg }}</p><a class="btn" href="{{ url_for('login') }}">Go to sign in</a></div>{% endblock %}

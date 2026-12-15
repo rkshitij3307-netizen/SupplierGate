@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "macros.html" import risk_badge, status_chip %}
+{% block title %}Suppliers{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Suppliers</h1><p class="muted">{{ rows|length }} result{{ '' if rows|length==1 else 's' }}</p></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('export_csv', **request.args) }}">Export CSV</a>
+    <a class="btn btn-primary" href="{{ url_for('supplier_new') }}">Register supplier</a>
+  </div>
+</header>
+<form class="filters" method="get" id="filters">
+  <label class="grow">Search<input type="search" name="q" value="{{ f.q }}" placeholder="Name, registration no., location, contact"></label>
+  <label>Category<select name="category"><option value="">All</option>{% for c in CATEGORIES %}<option {{ 'selected' if f.category==c }}>{{ c }}</option>{% endfor %}</select></label>
+  <label>Risk level<select name="risk"><option value="">All</option>{% for c in RISK_LEVELS + ['Not assessed'] %}<option {{ 'selected' if f.risk==c }}>{{ c }}</option>{% endfor %}</select></label>
+  <label>Approval status<select name="status"><option value="">All</option>{% for c in STATUSES %}<option {{ 'selected' if f.status==c }}>{{ c }}</option>{% endfor %}</select></label>
+  <div class="filter-actions"><button class="btn btn-primary" type="submit">Apply</button><a class="btn" href="{{ url_for('suppliers') }}">Clear</a></div>
+</form>
+<div class="tablewrap panel flush">
+{% if rows %}
+<table>
+  <thead><tr><th>Supplier</th><th>Registration no.</th><th>Category</th><th>Risk</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr>
+      <td><a href="{{ url_for('supplier_detail', sid=r.id) }}"><b>{{ r.name }}</b></a><div class="muted sm">{{ r.location }}</div></td>
+      <td class="mono">{{ r.registration_number }}</td>
+      <td>{{ r.category }}</td>
+      <td>{{ risk_badge(r.risk_level, r.risk_score) }}</td>
+      <td>{{ status_chip(r.status) }}</td>
+      <td class="r"><a href="{{ url_for('supplier_detail', sid=r.id) }}">Open</a></td>
+    </tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="empty">No suppliers match these filters. <a href="{{ url_for('suppliers') }}">Clear filters</a> or <a href="{{ url_for('supplier_new') }}">register a supplier</a>.</p>{% endif %}
+</div>
+{% endblock %}

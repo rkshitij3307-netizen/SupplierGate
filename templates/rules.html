@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Scoring rules{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>How risk is scored</h1><p class="muted">The rules are fixed and visible, so every classification can be explained and audited.</p></div></header>
+<section class="panel">
+  <p>Every supplier starts at <b>{{ E.BASE_SCORE }}</b> points. Each finding adds or removes points; the total is capped between 0 and 100.
+  <b>Low</b> is under {{ E.MEDIUM_THRESHOLD }}, <b>Medium</b> is {{ E.MEDIUM_THRESHOLD }}–{{ E.HIGH_THRESHOLD - 1 }}, <b>High</b> is {{ E.HIGH_THRESHOLD }} or more.</p>
+  <h2>Critical flags: always High Risk</h2>
+  <ul class="plain"><li>Any missing mandatory certification (ISO 9001 for all categories; IATF 16949 for all except Packaging and Logistics Services).</li>
+  <li>Compliance status Non-Compliant.</li>
+  <li>Five or more quality complaints in 12 months.</li></ul>
+  <p class="muted">A flagged supplier is shown at no less than {{ E.CRITICAL_FLOOR }}/100.</p>
+</section>
+<section class="panel flush tablewrap"><table>
+<thead><tr><th>Area</th><th>Finding</th><th class="r">Points</th></tr></thead><tbody>
+{% for area, finding, pts in [
+ ('Documents','Business registration not verified','+25'),
+ ('Documents','GST registration missing','+10'),
+ ('Documents','Business licence missing','+10'),
+ ('Documents','Each missing mandatory certification','+20'),
+ ('Documents','Complete documentation','−6'),
+ ('Documents','ISO 14001 held (optional)','−2'),
+ ('Quality','No complaints in 12 months','−5'),
+ ('Quality','1–2 complaints','+6'),
+ ('Quality','3–4 complaints (repeated)','+16'),
+ ('Quality','5+ complaints (chronic, critical flag)','+26'),
+ ('Quality','Rating 5 / 4 / 3 / 2 / 1','−8 / −4 / +3 / +12 / +20'),
+ ('Delivery','On-time 95%+ / 90–94% / 80–89% / 70–79% / under 70%','−8 / −3 / +6 / +15 / +25'),
+ ('Delivery','Can meet schedule: Yes / Partially / No','0 / +8 / +18'),
+ ('Finance','Strong / Moderate / Weak','−5 / +4 / +16'),
+ ('Compliance','Compliant / Partially / Non-Compliant','−5 / +10 / +25')] %}
+<tr><td>{{ area }}</td><td>{{ finding }}</td><td class="r mono">{{ pts }}</td></tr>{% endfor %}
+</tbody></table></section>
+<p class="muted">To tune the model, edit the values in <code>risk_engine.py</code>.</p>
+{% endblock %}

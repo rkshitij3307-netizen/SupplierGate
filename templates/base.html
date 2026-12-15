@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Supplier Due Diligence{% endblock %} · SupplierGate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-csrf="{{ csrf }}">
+<a class="skip" href="#main">Skip to content</a>
+{% if user %}
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>SupplierGate</div>
+    <nav aria-label="Main">
+      <a href="{{ url_for('dashboard') }}" class="{{ 'on' if request.endpoint=='dashboard' }}">Dashboard</a>
+      <a href="{{ url_for('suppliers') }}" class="{{ 'on' if request.endpoint in ('suppliers','supplier_detail','assess','supplier_edit') }}">Suppliers</a>
+      <a href="{{ url_for('supplier_new') }}" class="{{ 'on' if request.endpoint=='supplier_new' }}">Register supplier</a>
+      <a href="{{ url_for('rules') }}" class="{{ 'on' if request.endpoint=='rules' }}">Scoring rules</a>
+      {% if user.role == 'admin' %}<a href="{{ url_for('users') }}" class="{{ 'on' if request.endpoint=='users' }}">Users</a>{% endif %}
+    </nav>
+    <div class="who">
+      <div class="who-name">{{ user.full_name }}</div>
+      <div class="who-role">{{ 'Administrator' if user.role=='admin' else 'Procurement manager' }}</div>
+      <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn" type="submit">Sign out</button></form>
+    </div>
+  </aside>
+  <main id="main" class="main">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% if msgs %}<div class="flashes" role="status">{% for cat, m in msgs %}<div class="flash flash-{{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+  <main id="main">{% block bare %}{% endblock %}</main>
+{% endif %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

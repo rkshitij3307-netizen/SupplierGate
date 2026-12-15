@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit supplier' if editing else 'Register supplier' }}{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>{{ 'Edit supplier' if editing else 'Register supplier' }}</h1>
+<p class="muted">{{ 'Changing documents recalculates the risk classification.' if editing else 'Step 1 of 3: details and documents. Assessment and approval come next.' }}</p></div></header>
+<form method="post" class="form panel">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <fieldset><legend>Supplier details</legend>
+    <div class="grid2">
+      <label>Supplier name<input name="name" value="{{ s.name or '' }}" required maxlength="120"></label>
+      <label>Registration number<input name="registration_number" value="{{ s.registration_number or '' }}" required maxlength="25" placeholder="e.g. U27100TN2004PTC052311"></label>
+      <label>Business category<select name="category" required><option value="">Choose…</option>{% for c in CATEGORIES %}<option {{ 'selected' if s.category==c }}>{{ c }}</option>{% endfor %}</select></label>
+      <label>Location<input name="location" value="{{ s.location or '' }}" required maxlength="120" placeholder="City, State"></label>
+      <label>Contact person<input name="contact_person" value="{{ s.contact_person or '' }}" required maxlength="80"></label>
+      <label>Phone<input name="phone" value="{{ s.phone or '' }}" required maxlength="18"></label>
+      <label class="span2">Email<input type="email" name="email" value="{{ s.email or '' }}" required maxlength="120"></label>
+    </div>
+  </fieldset>
+  <fieldset><legend>Document verification</legend>
+    <p class="muted sm">Tick what has been received and checked. IATF 16949 is not required for Packaging and Logistics Services.</p>
+    <div class="checks">
+      <label class="check"><input type="checkbox" name="reg_verified" {{ 'checked' if s.reg_verified }}> Business registration verified</label>
+      <label class="check"><input type="checkbox" name="gst_submitted" {{ 'checked' if s.gst_submitted }}> GST registration submitted</label>
+      <label class="check"><input type="checkbox" name="license_submitted" {{ 'checked' if s.license_submitted }}> Business licence submitted</label>
+      <label class="check"><input type="checkbox" name="iso9001" {{ 'checked' if s.iso9001 }}> ISO 9001 certificate <em class="req">mandatory</em></label>
+      <label class="check"><input type="checkbox" name="iatf16949" {{ 'checked' if s.iatf16949 }}> IATF 16949 certificate <em class="req">mandatory</em></label>
+      <label class="check"><input type="checkbox" name="iso14001" {{ 'checked' if s.iso14001 }}> ISO 14001 certificate <em class="opt">optional</em></label>
+    </div>
+  </fieldset>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{{ 'Save changes' if editing else 'Register and continue to assessment' }}</button>
+    <a class="btn" href="{{ url_for('supplier_detail', sid=sid) if editing else url_for('suppliers') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

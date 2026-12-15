@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block bare %}
+<div class="login">
+  <section class="login-intro">
+    <div class="brand brand-lg"><span class="brand-mark" aria-hidden="true"></span>SupplierGate</div>
+    <h1>Know the risk before you approve the supplier.</h1>
+    <p>Register suppliers, check their documents, assess delivery, quality, finance and compliance, and get a risk classification that explains itself.</p>
+    <ul class="login-list">
+      <li>Missing mandatory certification is flagged High Risk automatically.</li>
+      <li>Every score shows the factors behind it.</li>
+      <li>Approve, reject or request documents with a recorded reason.</li>
+    </ul>
+  </section>
+  <section class="login-card">
+    <h2>Sign in</h2>
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in msgs %}<div class="flash flash-{{ cat }}">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    <form method="post" autocomplete="on">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Username<input name="username" autocomplete="username" required autofocus></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+    </form>
+    <div class="demo">
+      <div class="demo-title">Demo accounts</div>
+      <div><code>manager</code> / <code>manager123</code> — procurement manager</div>
+      <div><code>admin</code> / <code>admin123</code> — administrator</div>
+    </div>
+  </section>
+</div>
+{% endblock %}
